@@ -1,4 +1,4 @@
-# Oto Bekas - Website Jual Beli Motor & Mobil Bekas
+# Icikiwir Showroom - Website Jual Beli Motor & Mobil Bekas
 
 Dibangun dengan **Python (Django)** dan **PostgreSQL**.
 
