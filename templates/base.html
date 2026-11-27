@@ -7,40 +7,15 @@
   <meta name="description" content="{% block desc %}Motor dan mobil bekas berkualitas, harga jelas, surat lengkap.{% endblock %}">
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
   <link rel="stylesheet" href="{% static 'css/fitur.css' %}">
-  <link rel="stylesheet" href="{% static 'css/tema_gelap.css' %}">
-  <link rel="stylesheet" href="{% static 'css/modern.css' %}">
-  <script>
-(
-  function () {
-  var link = document.querySelector('link[href*="tema_gelap"]');
-  if (!link) { console.log('Link tema_gelap tidak ditemukan'); return; }
-
-  // Terapkan pilihan tersimpan (default: gelap)
-  var gelap = localStorage.getItem('tema') !== 'terang';
-  link.disabled = !gelap;
-
-  document.addEventListener('DOMContentLoaded', function () {
-    var btn = document.getElementById('btn-tema');
-    if (!btn) { console.log('Tombol btn-tema tidak ditemukan'); return; }
-
-    function tampil() { btn.textContent = link.disabled ? '☀️' : '🌙'; }
-    tampil();
-
-    btn.addEventListener('click', function () {
-      link.disabled = !link.disabled;
-      localStorage.setItem('tema', link.disabled ? 'terang' : 'gelap');
-      tampil();
-    });
-  });
-})();
-</script>
+  <link rel="stylesheet" href="{% static 'css/simpel.css' %}">
+  <link rel="stylesheet" href="{% static 'css/login.css' %}">
 </head>
 <body>
   <header class="topbar">
     <div class="wrap topbar__in">
       <a class="brand" href="{% url 'katalog:beranda' %}">
-      <img src="{% static 'img/logo.png' %}" alt="Logo" class="brand__logo">
-      <span>{{ NAMA_USAHA }}</span>
+        <img src="{% static 'img/logo.png' %}" alt="Logo" class="brand__logo">
+        <span>{{ NAMA_USAHA }}</span>
       </a>
       <nav class="nav" aria-label="Navigasi utama">
         <a href="{% url 'katalog:daftar' %}?jenis=motor">Motor</a>
@@ -50,7 +25,7 @@
           <a href="{% url 'dasbor:index' %}">Dashboard</a>
           {% if user.is_staff %}
             <a href="{% url 'dasbor:admin_transaksi' %}">Transaksi</a>
-          {% else %} 
+          {% else %}
             <a href="{% url 'katalog:favorit' %}">Favorit</a>
             <a href="{% url 'transaksi:histori' %}">Pembelian</a>
             <a href="{% url 'katalog:jadwal_saya' %}">Jadwal saya</a>
@@ -63,7 +38,6 @@
           <a href="{% url 'akun:masuk' %}">Masuk</a>
           <a class="btn btn--small" href="{% url 'akun:daftar' %}">Daftar</a>
         {% endif %}
-        <button type="button" id="btn-tema" class="btn btn--small btn--ghost" aria-label="Ganti tema" style="color:#fff;border-color:rgba(255,255,255,.3)">🌙</button>
       </nav>
     </div>
   </header>
