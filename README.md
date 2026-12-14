@@ -49,7 +49,7 @@ static/css/  style.css, fitur.css
 1. **Buat database PostgreSQL**:
 
    ```sql
-   CREATE DATABASE oto_bekas;
+   CREATE DATABASE icikiwir_showroom;
    ```
 
 2. **Virtual environment dan dependensi**:
