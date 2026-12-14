@@ -26,7 +26,7 @@ class MasukAdmin(LoginView):
 
 def daftar(request):
     if request.user.is_authenticated:
-        return redirect("dasbor:index")
+        return redirect("katalog:beranda")
 
     tujuan = request.POST.get("next") or request.GET.get("next", "")
     aman = url_has_allowed_host_and_scheme(tujuan, allowed_hosts={request.get_host()}, require_https=request.is_secure())
@@ -36,7 +36,7 @@ def daftar(request):
         user = form.save()
         login(request, user)
         messages.success(request, "Akun berhasil dibuat. Selamat datang!")
-        return redirect(tujuan if (tujuan and aman) else "dasbor:index")
+        return redirect(tujuan if (tujuan and aman) else "katalog:beranda")
 
     return render(request, "akun/daftar.html", {"form": form, "next": tujuan if aman else ""})
 

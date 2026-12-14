@@ -8,6 +8,7 @@ from django.views.decorators.http import require_POST
 
 from .forms import JadwalKunjunganForm, PertanyaanForm, TukarTambahForm
 from .models import Favorit, Jenis, JadwalKunjungan, Kendaraan, Merek
+from .spk_saw import KRITERIA_SAW, PRESET_BOBOT, hitung_saw
 
 URUTAN = {
     "terbaru": ("-dibuat", "Terbaru"),
@@ -195,3 +196,47 @@ def jadwal_saya(request):
         .order_by("-tanggal", "-jam")
     )
     return render(request, "katalog/jadwal_saya.html", {"daftar_jadwal": daftar_jadwal})
+
+
+def rekomendasi(request):
+    """Halaman SPK rekomendasi kendaraan terbaik menggunakan metode SAW."""
+    g = request.GET
+    qs = Kendaraan.objects.select_related("merek").filter(status=Kendaraan.Status.TERSEDIA)
+
+    jenis = g.get("jenis", "")
+    if jenis in Jenis.values:
+        qs = qs.filter(jenis=jenis)
+
+    transmisi = g.get("transmisi", "")
+    if transmisi in Kendaraan.Transmisi.values:
+        qs = qs.filter(transmisi=transmisi)
+
+    harga_max = _int_atau_none(g.get("harga_max"))
+    if harga_max is not None and harga_max > 0:
+        qs = qs.filter(harga__lte=harga_max)
+
+    preset = g.get("preset", "")
+    if preset in PRESET_BOBOT and not any(f"bobot_{k.key}" in g for k in KRITERIA_SAW):
+        bobot_input = PRESET_BOBOT[preset]["bobot"]
+    elif any(f"bobot_{k.key}" in g for k in KRITERIA_SAW):
+        bobot_input = {k.key: g.get(f"bobot_{k.key}", k.bobot_default) for k in KRITERIA_SAW}
+    else:
+        preset = "seimbang"
+        bobot_input = PRESET_BOBOT["seimbang"]["bobot"]
+
+    saw = hitung_saw(qs.order_by("-tahun", "harga", "id"), bobot_input=bobot_input)
+
+    context = {
+        "saw": saw,
+        "preset": preset,
+        "presets": [(k, v["label"]) for k, v in PRESET_BOBOT.items()],
+        "preset_json": {k: v["bobot"] for k, v in PRESET_BOBOT.items()},
+        "filter": {
+            "jenis": jenis,
+            "transmisi": transmisi,
+            "harga_max": g.get("harga_max", ""),
+        },
+        "jenis_pilihan": Jenis.choices,
+        "transmisi_pilihan": Kendaraan.Transmisi.choices,
+    }
+    return render(request, "katalog/rekomendasi.html", context)

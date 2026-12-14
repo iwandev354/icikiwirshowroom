@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% load rupiah %}
+
+{% block title %}Rekomendasi Kendaraan (SPK SAW) - {{ NAMA_USAHA }}{% endblock %}
+
+{% block content %}
+<div class="section-head">
+  <div>
+    <h1 class="page-title" style="margin-bottom:4px">Rekomendasi kendaraan terbaik (SAW)</h1>
+    <p class="muted" style="margin:0">Sistem Pengambilan Keputusan menggunakan metode <em>Simple Additive Weighting</em> berdasarkan prioritas Anda.</p>
+  </div>
+</div>
+
+<div class="layout" style="margin-top:18px">
+  <aside class="filters">
+    <form method="get" id="form-saw">
+      <label>Jenis kendaraan
+        <select name="jenis">
+          <option value="">Semua (Motor &amp; Mobil)</option>
+          {% for val, label in jenis_pilihan %}
+            <option value="{{ val }}" {% if filter.jenis == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>Transmisi
+        <select name="transmisi">
+          <option value="">Semua</option>
+          {% for val, label in transmisi_pilihan %}
+            <option value="{{ val }}" {% if filter.transmisi == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>Anggaran maksimal (Rp)
+        <input type="number" name="harga_max" value="{{ filter.harga_max }}" min="0" step="500000" placeholder="Kosongkan jika bebas">
+      </label>
+
+      <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+      <p class="small" style="margin:0 0 8px;font-weight:700">Preset bobot cepat</p>
+      <div class="chips" style="margin-bottom:12px">
+        {% for key, label in presets %}
+          <button type="button" class="chip {% if preset == key %}is-on{% endif %}" data-preset="{{ key }}">{{ label }}</button>
+        {% endfor %}
+      </div>
+
+      <p class="small" style="margin:0 0 8px;font-weight:700">Bobot kriteria (otomatis dinormalisasi ke 100%)</p>
+      {% for kr in saw.kriteria %}
+        <label>{{ kr.kode }} &middot; {{ kr.nama }} <span class="muted small">({{ kr.tipe_label }})</span>
+          <input type="number" name="bobot_{{ kr.key }}" id="bobot_{{ kr.key }}" value="{{ kr.bobot_input|floatformat:0 }}" min="0" step="1" required>
+        </label>
+      {% endfor %}
+
+      <div class="filters__actions">
+        <button class="btn" type="submit">Hitung ranking</button>
+        <a class="btn btn--ghost" href="{% url 'katalog:rekomendasi' %}">Reset</a>
+      </div>
+    </form>
+  </aside>
+
+  <section class="results">
+    <p class="count">{{ saw.hasil|length }} unit tersedia dihitung &middot; Total bobot input: {{ saw.total_bobot_input|floatformat:0 }}</p>
+
+    {% if saw.hasil %}
+      <div class="grid">
+        {% for item in saw.hasil %}
+          {% with k=item.kendaraan %}
+            <article class="card">
+              <div class="card__media">
+                <a class="card__img" href="{{ k.get_absolute_url }}">
+                  {% if k.foto_utama %}
+                    <img src="{{ k.foto_utama.url }}" alt="{{ k.judul }}" loading="lazy">
+                  {% else %}
+                    <span class="noimg">{{ k.get_jenis_display }}</span>
+                  {% endif %}
+                  <span class="badge" style="left:10px;right:auto;background:var(--accent);color:#fff">#{{ item.peringkat }} &middot; Skor {{ item.skor }}</span>
+                </a>
+                {% include "katalog/_hati.html" %}
+              </div>
+              <div class="card__body">
+                <h3 class="card__title"><a href="{{ k.get_absolute_url }}">{{ k.judul }}</a></h3>
+                <p class="price">{{ k.harga_rp }}</p>
+                <ul class="meta">
+                  <li>{{ k.tahun }}</li>
+                  <li>{{ k.kilometer_fmt }}</li>
+                  <li>{{ k.get_transmisi_display }}</li>
+                </ul>
+                <p class="muted small" style="margin:8px 0 0">Kecocokan SAW: <strong>{{ item.persen_skor }}%</strong></p>
+              </div>
+            </article>
+          {% endwith %}
+        {% endfor %}
+      </div>
+
+      <section class="panel" style="margin-top:24px">
+        <details open>
+          <summary style="cursor:pointer;font-weight:700;font-size:1.05rem">Detail Perhitungan Metode SAW (Matriks X, R, dan Ranking V)</summary>
+
+          <h3 class="sub">1. Bobot dan Sifat Kriteria</h3>
+          <div class="tablewrap">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Kode</th>
+                  <th>Kriteria</th>
+                  <th>Sifat</th>
+                  <th class="num">Bobot Input</th>
+                  <th class="num">Bobot Normal (W)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for kr in saw.kriteria %}
+                  <tr>
+                    <td><strong>{{ kr.kode }}</strong></td>
+                    <td>{{ kr.nama }}</td>
+                    <td><span class="status {% if kr.tipe == 'benefit' %}status--selesai{% else %}status--dikonfirmasi{% endif %}">{{ kr.tipe_label }}</span></td>
+                    <td class="num">{{ kr.bobot_input|floatformat:0 }}</td>
+                    <td class="num">{{ kr.bobot_normal|floatformat:4 }} ({{ kr.bobot_persen }}%)</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="sub">2. Matriks Keputusan (X)</h3>
+          <div class="tablewrap">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Alternatif</th>
+                  {% for kr in saw.kriteria %}
+                    <th class="num">{{ kr.kode }} ({{ kr.nama }})</th>
+                  {% endfor %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in saw.hasil %}
+                  <tr>
+                    <td><a href="{{ item.kendaraan.get_absolute_url }}"><strong>{{ item.kendaraan.judul }}</strong></a></td>
+                    {% for sel in item.sel_asli %}
+                      <td class="num">{{ sel.teks }}</td>
+                    {% endfor %}
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="sub">3. Matriks Ternormalisasi (R) &amp; Nilai Preferensi (V)</h3>
+          <div class="tablewrap">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Peringkat</th>
+                  <th>Alternatif</th>
+                  {% for kr in saw.kriteria %}
+                    <th class="num">r({{ kr.kode }})</th>
+                  {% endfor %}
+                  <th class="num">Skor Akhir (V)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in saw.hasil %}
+                  <tr>
+                    <td><strong>#{{ item.peringkat }}</strong></td>
+                    <td>{{ item.kendaraan.judul }}</td>
+                    {% for sel in item.sel_normal %}
+                      <td class="num">{{ sel.nilai|floatformat:4 }}</td>
+                    {% endfor %}
+                    <td class="num"><strong>{{ item.skor|floatformat:4 }}</strong></td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <p class="note">Rumus: <strong>Benefit</strong> = x<sub>ij</sub> / max(x<sub>j</sub>), <strong>Cost</strong> = min(x<sub>j</sub>) / x<sub>ij</sub>, dan skor akhir <strong>V<sub>i</sub></strong> = &Sigma; (w<sub>j</sub> &times; r<sub>ij</sub>).</p>
+        </details>
+      </section>
+    {% else %}
+      <p class="empty">Tidak ada unit berstatus tersedia yang cocok dengan filter tersebut. Coba longgarkan filter atau naikkan anggaran maksimal.</p>
+    {% endif %}
+  </section>
+</div>
+
+{{ preset_json|json_script:"saw-presets-data" }}
+<script>
+  (function () {
+    const presetsEl = document.getElementById("saw-presets-data");
+    if (!presetsEl) return;
+    const presets = JSON.parse(presetsEl.textContent);
+    const form = document.getElementById("form-saw");
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const data = presets[btn.dataset.preset];
+        if (!data) return;
+        Object.keys(data).forEach((key) => {
+          const input = document.getElementById("bobot_" + key);
+          if (input) input.value = data[key];
+        });
+        form.submit();
+      });
+    });
+  })();
+</script>
+{% endblock %}

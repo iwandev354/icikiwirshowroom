@@ -101,7 +101,7 @@ BIAYA_ADMIN = int(os.getenv("BIAYA_ADMIN", "0") or 0)  # biaya administrasi per 
 
 # Autentikasi
 LOGIN_URL = "akun:masuk"
-LOGIN_REDIRECT_URL = "dasbor:index"
+LOGIN_REDIRECT_URL = "katalog:beranda"
 LOGOUT_REDIRECT_URL = "katalog:beranda"
 
 ALLOWED_HOSTS = ['.vercel.app', 'localhost', '127.0.0.1']

@@ -20,6 +20,7 @@
       <nav class="nav" aria-label="Navigasi utama">
         <a href="{% url 'katalog:daftar' %}?jenis=motor">Motor</a>
         <a href="{% url 'katalog:daftar' %}?jenis=mobil">Mobil</a>
+        <a href="{% url 'katalog:rekomendasi' %}">Rekomendasi</a>
         <a href="{% url 'katalog:tukar_tambah' %}">Tukar Tambah</a>
         {% if user.is_authenticated %}
           <a href="{% url 'dasbor:index' %}">Dashboard</a>
