@@ -9,6 +9,7 @@
   <div>
     <a class="btn btn--small" href="{% url 'admin:katalog_kendaraan_add' %}">+ Tambah kendaraan</a>
     <a class="btn btn--small btn--ghost" href="{% url 'admin:katalog_kendaraan_changelist' %}">Kelola kendaraan</a>
+    <a class="btn btn--small btn--ghost" href="{% url 'dasbor:export_transaksi' %}">Unduh Laporan CSV</a>
     <a class="btn btn--small btn--ghost" href="{% url 'admin:index' %}">Admin Showroom</a>
   </div>
 </div>
@@ -99,7 +100,11 @@
           <td>{{ t.nama_pembeli }}<br><span class="muted small">{{ t.telepon }}</span></td>
           <td>{{ t.judul_kendaraan }}</td>
           <td class="num">{{ t.total|rupiah }}</td>
-          <td>{% include "transaksi/_badge.html" %}</td>
+          <td>{% include "transaksi/_badge.html" %}
+            {% if t.metode == "transfer" %}
+              <br><a class="muted small" href="{{ t.get_absolute_url }}">{% if t.bukti_bayar %}Bukti &check;{% else %}Belum ada bukti{% endif %}</a>
+            {% endif %}
+          </td>
           <td>{% include "transaksi/_aksi_admin.html" %}</td>
         </tr>
         {% endfor %}

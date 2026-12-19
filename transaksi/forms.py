@@ -23,3 +23,17 @@ class CheckoutForm(forms.Form):
 
     def clean_telepon(self):
         return bersihkan_telepon(self.cleaned_data["telepon"])
+
+
+class BuktiBayarForm(forms.ModelForm):
+    class Meta:
+        model = Transaksi
+        fields = ["bukti_bayar"]
+
+    def clean_bukti_bayar(self):
+        berkas = self.cleaned_data.get("bukti_bayar")
+        if not berkas:
+            raise forms.ValidationError("Pilih foto bukti transfer terlebih dahulu.")
+        if berkas.size > 5 * 1024 * 1024:
+            raise forms.ValidationError("Ukuran file maksimal 5 MB.")
+        return berkas

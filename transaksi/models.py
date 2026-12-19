@@ -34,6 +34,7 @@ class Transaksi(models.Model):
     biaya_admin = models.PositiveBigIntegerField(default=0)
     metode = models.CharField(max_length=10, choices=Metode.choices, default=Metode.TRANSFER)
     status = models.CharField(max_length=15, choices=Status.choices, default=Status.MENUNGGU, db_index=True)
+    bukti_bayar = models.ImageField("Bukti transfer", upload_to="bukti_bayar/", blank=True)
 
     nama_pembeli = models.CharField(max_length=100)
     telepon = models.CharField(max_length=20)
@@ -77,3 +78,7 @@ class Transaksi(models.Model):
     @property
     def bisa_cetak_struk(self):
         return self.status in (self.Status.DIKONFIRMASI, self.Status.SELESAI)
+
+    @property
+    def bisa_upload_bukti(self):
+        return self.metode == self.Metode.TRANSFER and self.status == self.Status.MENUNGGU

@@ -1,3 +1,4 @@
+import csv
 from datetime import date
 
 from django.contrib.admin.views.decorators import staff_member_required
@@ -6,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, F, Q, Sum
 from django.db.models.functions import TruncMonth
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
@@ -128,10 +130,9 @@ def dasbor_admin(request):
     )
 
 
-@staff_member_required(login_url="akun:masuk_admin")
-def admin_transaksi(request):
+def _filter_transaksi(request):
+    """Filter queryset transaksi berdasarkan parameter ?status= dan ?q=."""
     qs = Transaksi.objects.select_related("kendaraan", "pembeli")
-
     status = request.GET.get("status", "")
     if status in Transaksi.Status.values:
         qs = qs.filter(status=status)
@@ -144,6 +145,20 @@ def admin_transaksi(request):
             | Q(judul_kendaraan__icontains=q)
             | Q(pembeli__username__icontains=q)
         )
+    return qs, status, q
+
+
+def _sel_csv_aman(nilai):
+    """Cegah CSV formula injection saat dibuka di Excel/Spreadsheet."""
+    teks = str(nilai)
+    if teks and teks[0] in ("=", "+", "-", "@"):
+        return "'" + teks
+    return teks
+
+
+@staff_member_required(login_url="akun:masuk_admin")
+def admin_transaksi(request):
+    qs, status, q = _filter_transaksi(request)
 
     halaman = Paginator(qs, 20).get_page(request.GET.get("page"))
     params = request.GET.copy()
@@ -160,3 +175,49 @@ def admin_transaksi(request):
             "querystring": params.urlencode(),
         },
     )
+
+
+@staff_member_required(login_url="akun:masuk_admin")
+def export_transaksi(request):
+    """Unduh laporan transaksi sebagai file CSV (mengikuti filter yang aktif)."""
+    qs, _, _ = _filter_transaksi(request)
+    hari_ini = timezone.localdate().strftime("%Y%m%d")
+
+    resp = HttpResponse(content_type="text/csv; charset=utf-8-sig")
+    resp["Content-Disposition"] = f'attachment; filename="laporan-transaksi-{hari_ini}.csv"'
+    resp.write("\ufeff")
+
+    writer = csv.writer(resp)
+    writer.writerow(
+        [
+            "Kode",
+            "Tanggal Dibuat",
+            "Status",
+            "Nama Pembeli",
+            "Telepon",
+            "Kendaraan",
+            "Metode",
+            "Harga (Rp)",
+            "Biaya Admin (Rp)",
+            "Total (Rp)",
+            "Bukti Transfer",
+        ]
+    )
+    for t in qs:
+        bukti = "Ada" if t.bukti_bayar else ("Belum" if t.metode == Transaksi.Metode.TRANSFER else "-")
+        writer.writerow(
+            [
+                _sel_csv_aman(t.kode),
+                timezone.localtime(t.dibuat).strftime("%Y-%m-%d %H:%M"),
+                t.get_status_display(),
+                _sel_csv_aman(t.nama_pembeli),
+                _sel_csv_aman(t.telepon),
+                _sel_csv_aman(t.judul_kendaraan),
+                t.get_metode_display(),
+                t.harga,
+                t.biaya_admin,
+                t.total,
+                bukti,
+            ]
+        )
+    return resp

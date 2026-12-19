@@ -57,6 +57,32 @@
       <div class="note"><strong>Info transfer</strong><br>{{ INFO_REKENING }}<br>Cantumkan kode <strong>{{ t.kode }}</strong> pada berita transfer.</div>
     {% endif %}
 
+    {% if t.metode == "transfer" %}
+      <div style="margin-top:14px">
+        <h3 class="sub" style="margin:0 0 8px">Bukti transfer</h3>
+        {% if t.bukti_bayar %}
+          <a href="{{ t.bukti_bayar.url }}" target="_blank" rel="noopener">
+            <img src="{{ t.bukti_bayar.url }}" alt="Bukti transfer {{ t.kode }}" style="width:100%;max-height:220px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">
+          </a>
+          <p class="muted small" style="margin:6px 0 8px">Klik gambar untuk melihat ukuran penuh.</p>
+        {% else %}
+          <p class="muted small" style="margin:0 0 8px">Belum ada bukti transfer yang diunggah.</p>
+        {% endif %}
+
+        {% if not user.is_staff and t.bisa_upload_bukti %}
+          <form method="post" action="{% url 'transaksi:upload_bukti' t.kode %}" enctype="multipart/form-data" class="form">
+            {% csrf_token %}
+            <div class="field" style="margin-bottom:8px">
+              <input type="file" name="bukti_bayar" accept="image/*" required style="width:100%;font-size:.85rem">
+            </div>
+            <button class="btn btn--ghost btn--wide" type="submit">
+              {% if t.bukti_bayar %}Ganti bukti transfer{% else %}Upload bukti transfer{% endif %}
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    {% endif %}
+
     <div class="stack">
       {% if t.bisa_cetak_struk %}
         <a class="btn btn--wide" href="{% url 'transaksi:struk' t.kode %}">Lihat / cetak struk</a>

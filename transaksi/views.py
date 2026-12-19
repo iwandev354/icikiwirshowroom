@@ -13,7 +13,7 @@ from akun.models import Profil
 from katalog.models import Kendaraan
 
 from . import layanan
-from .forms import CheckoutForm
+from .forms import BuktiBayarForm, CheckoutForm
 from .models import Transaksi
 
 PESAN_SUKSES = {
@@ -124,7 +124,28 @@ def histori(request):
 
 @login_required
 def detail(request, kode):
-    return render(request, "transaksi/detail.html", {"t": _ambil_milik(request, kode)})
+    trx = _ambil_milik(request, kode)
+    return render(request, "transaksi/detail.html", {"t": trx, "bukti_form": BuktiBayarForm(instance=trx)})
+
+
+@login_required
+@require_POST
+def upload_bukti(request, kode):
+    """Pembeli mengunggah atau memperbarui bukti transfer saat status masih menunggu."""
+    trx = get_object_or_404(Transaksi, kode=kode, pembeli=request.user)
+    if not trx.bisa_upload_bukti:
+        messages.error(request, "Bukti transfer hanya dapat diunggah untuk pesanan transfer yang menunggu konfirmasi.")
+        return redirect("transaksi:detail", kode=kode)
+
+    form = BuktiBayarForm(request.POST, request.FILES, instance=trx)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Bukti transfer berhasil diunggah. Penjual akan segera memverifikasi.")
+    else:
+        for errs in form.errors.values():
+            for err in errs:
+                messages.error(request, err)
+    return redirect("transaksi:detail", kode=kode)
 
 
 @login_required
